@@ -1,0 +1,22 @@
+version: "3.9"
+
+services:
+  validator:
+    build: .
+    image: email-toolkit
+    command: [ "python", "-m", "email_validator.cli", "--file", "examples/emails.txt" ]
+    working_dir: /app
+    volumes:
+      - ./examples:/app/examples:ro
+
+  notifier:
+    build: .
+    image: email-toolkit
+    command: [ "python", "-m", "messaging_notifier.cli", "--file", "messaging_notifier/message.txt" ]
+    working_dir: /app
+    environment:
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN}
+      TELEGRAM_CHAT_ID: ${TELEGRAM_CHAsT_ID}
+    volumes:
+      - ./messaging_notifier/message.txt:/app/messaging_notifier/message.txt:ro
+
