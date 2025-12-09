@@ -42,6 +42,57 @@ def read_message_file(path: Path) -> str:
     return content.rstrip()
 
 
+def chunk_text(text: str, max_len: int = 4000) -> list[str]:
+    """Split ``text`` into chunks no longer than ``max_len`` characters.
+
+    The splitter prefers to break on newline boundaries, then on spaces, and
+    only falls back to a hard length cut when no separator is found within
+    the allowed window.
+
+    Parameters
+    ----------
+    text:
+        The input text to chunk.
+    max_len:
+        Maximum length of each chunk; must be positive.
+
+    Returns
+    -------
+    list[str]
+        A list of chunks in original order. For inputs whose length is less
+        than or equal to ``max_len``, the list contains a single element
+        (the original text).
+    """
+
+    if max_len <= 0:
+        raise ValueError("max_len must be positive")
+
+    if len(text) <= max_len:
+        return [text]
+
+    chunks: list[str] = []
+    remaining = text
+
+    while len(remaining) > max_len:
+        break_pos = remaining.rfind("\n", 0, max_len + 1)
+        if break_pos == -1:
+            break_pos = remaining.rfind(" ", 0, max_len + 1)
+        if break_pos <= 0:
+            # No natural separator found; hard-cut exactly at max_len.
+            end = max_len
+        else:
+            # Include the separator character in the chunk so that the
+            # original text can be reconstructed by joining all chunks.
+            end = break_pos + 1 if break_pos < len(remaining) else break_pos
+        chunks.append(remaining[:end])
+        remaining = remaining[end:]
+
+    if remaining:
+        chunks.append(remaining)
+
+    return chunks
+
+
 def send_telegram_message(text: str, token: str, chat_id: str) -> Dict[str, Any]:
     """Send a message using the Telegram Bot API ``sendMessage`` endpoint.
 
@@ -68,28 +119,34 @@ def send_telegram_message(text: str, token: str, chat_id: str) -> Dict[str, Any]
     """
 
     url = f"https://api.telegram.org/bot{token}/sendMessage"
-    payload = {
-        "chat_id": chat_id,
-        "text": text,
-    }
+    last_response_data: Dict[str, Any] | None = None
 
-    try:
-        response = requests.post(url, json=payload, timeout=10)
-    except RequestException as exc:
-        raise RuntimeError(f"Error communicating with Telegram API: {exc}") from exc
+    for chunk in chunk_text(text):
+        payload = {
+            "chat_id": chat_id,
+            "text": chunk,
+        }
 
-    if response.status_code != 200:
-        raise RuntimeError(
-            f"Telegram API request failed with status {response.status_code}: {response.text}"
-        )
+        try:
+            response = requests.post(url, json=payload, timeout=10)
+        except RequestException as exc:
+            raise RuntimeError(f"Error communicating with Telegram API: {exc}") from exc
 
-    data: Dict[str, Any] = response.json()
-    if not data.get("ok", False):
-        description = data.get("description", "unknown error")
-        raise RuntimeError(f"Telegram API responded with error: {description}")
+        if response.status_code != 200:
+            raise RuntimeError(
+                f"Telegram API request failed with status {response.status_code}: {response.text}"
+            )
 
-    return data
+        data: Dict[str, Any] = response.json()
+        if not data.get("ok", False):
+            description = data.get("description", "unknown error")
+            raise RuntimeError(f"Telegram API responded with error: {description}")
+
+        last_response_data = data
+
+    # If text is empty, chunk_text will still return a single empty-string
+    # chunk, so last_response_data will be set on the loop.
+    return last_response_data or {}
 
 
-__all__ = ["read_message_file", "send_telegram_message"]
-
+__all__ = ["read_message_file", "chunk_text", "send_telegram_message"]
