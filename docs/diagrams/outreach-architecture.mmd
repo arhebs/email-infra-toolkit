@@ -1,0 +1,12 @@
+flowchart LR
+    Sources[Lead Sources / CRM] --> API[Control Plane / API]
+    API --> Scheduler[Campaign Scheduler & Rules Engine]
+    Scheduler --> Queue[Send Job Queue]
+    Queue --> Workers[Mailer Workers]
+    Workers --> Providers[Email Providers / SMTP Relays]
+    Providers --> Recipients[Recipients / Inboxes]
+
+    Providers --> Events[Webhook & Event Ingestion]
+    Events --> Metrics[Metrics & Monitoring]
+    Metrics --> API
+
