@@ -356,14 +356,21 @@ Although this repo does **not** implement the full architecture above, its modul
     - Outputs machine-readable statuses (e.g. `invalid_format`, `domain_not_found`) that can be stored alongside
       `campaign_targets` and used to exclude risky emails before scheduling.
 - **`messaging_notifier`**
-    - Used by internal ops scripts and cron jobs to send:
-        - Daily validation result summaries.
-        - Alerts when bounce/complaint thresholds are exceeded.
-        - Health and utilization reports for domains and inboxes.
+  - Used by internal ops scripts and cron jobs to send:
+    - Daily validation result summaries.
+    - Alerts when bounce/complaint thresholds are exceeded.
+    - Health and utilization reports for domains and inboxes.
 
 Together, they demonstrate:
 
 - Practical Python scripting around DNS and HTTP APIs.
 - How you would carve off **focused, testable tools** and plug them into a much larger outreach system with thousands of
   active inboxes.
+
+One concrete example of this composition in this repo is
+`scripts/run_validation_and_notify.py`, which:
+
+- Runs the email validator over `examples/emails.txt`.
+- Aggregates counts per `EmailStatus` into a short summary.
+- Uses `messaging_notifier` to send that summary to Telegram via the Bot API.
 
