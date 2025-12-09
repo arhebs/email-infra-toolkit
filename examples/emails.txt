@@ -1,0 +1,5 @@
+valid@example.com
+INVALID_FORMAT
+no-mx-domain.example
+nonexistent-domain.invalid
+
