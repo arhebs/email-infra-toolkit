@@ -83,6 +83,34 @@ def normalize_email(email: str) -> str:
     return f"{local_part}@{domain}"
 
 
+def classify_email(email: str) -> EmailStatus:
+    """Classify an email address into a high-level :class:`EmailStatus`.
+
+    The classification strategy follows the technical specification:
+
+    1. If the email format is invalid according to :func:`parse_email`,
+       return :data:`EmailStatus.INVALID_FORMAT`.
+    2. Otherwise, perform an MX lookup for the parsed domain using
+       :func:`lookup_mx`:
+
+       - ``None`` → :data:`EmailStatus.DOMAIN_NOT_FOUND`
+       - Empty list → :data:`EmailStatus.MX_MISSING_OR_INVALID`
+       - Non-empty list → :data:`EmailStatus.DOMAIN_VALID`
+    """
+
+    parsed = parse_email(email)
+    if parsed is None:
+        return EmailStatus.INVALID_FORMAT
+
+    _, domain = parsed
+    mx_hosts = lookup_mx(domain)
+    if mx_hosts is None:
+        return EmailStatus.DOMAIN_NOT_FOUND
+    if not mx_hosts:
+        return EmailStatus.MX_MISSING_OR_INVALID
+    return EmailStatus.DOMAIN_VALID
+
+
 def lookup_mx(domain: str) -> list[str] | None:
     """Resolve MX records for ``domain``.
 
@@ -125,4 +153,4 @@ def lookup_mx(domain: str) -> list[str] | None:
     return hosts
 
 
-__all__ = ["EmailStatus", "parse_email", "normalize_email", "lookup_mx"]
+__all__ = ["EmailStatus", "parse_email", "normalize_email", "lookup_mx", "classify_email"]
