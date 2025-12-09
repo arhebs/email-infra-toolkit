@@ -1,5 +1,23 @@
 # Email Infrastructure & Messaging Toolkit
 
+## 👋 For the Reviewer (Test Task Deliverables)
+
+This repository contains the solution for the "Polza Outreach Engine" technical task. The specific requested artifacts
+are collected in the `submission/` folder:
+
+1. **Email Validator** – `submission/task_1_email_validator.py`  
+   Single-file script that reads emails, checks MX records, and prints the exact Russian status strings from the task.
+2. **Telegram Notifier** – `submission/task_2_notifier.py`  
+   Standalone notifier that reads a `.txt` file and sends it to a Telegram chat via a bot, with chunking and
+   rate-limiting.
+3. **Architecture Overview** – `submission/task_3_architecture.md`  
+   Executive summary of an outreach system for ~1200 sender inboxes.
+
+You can review just those three files for the original task, or explore the full modular toolkit and documentation
+described below.
+
+---
+
 Toolkit for validating email domains and sending chat notifications (e.g., via Telegram) as part of an email outreach
 infrastructure.
 
