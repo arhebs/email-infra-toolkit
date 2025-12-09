@@ -9,8 +9,14 @@ This module provides basic utilities for working with email addresses:
 
 from __future__ import annotations
 
+import logging
 from enum import Enum
 from typing import Tuple
+
+import dns.exception
+import dns.resolver
+
+logger = logging.getLogger(__name__)
 
 
 class EmailStatus(str, Enum):
@@ -77,5 +83,46 @@ def normalize_email(email: str) -> str:
     return f"{local_part}@{domain}"
 
 
-__all__ = ["EmailStatus", "parse_email", "normalize_email"]
+def lookup_mx(domain: str) -> list[str] | None:
+    """Resolve MX records for ``domain``.
 
+    Returns
+    -------
+    list[str] | None
+        - A list of MX hostnames (without the trailing dot) on success.
+        - An empty list when the domain exists but has no usable MX records
+          or when the DNS server returns ``NoAnswer`` / ``NoNameservers``.
+        - ``None`` when the domain does not exist (``NXDOMAIN``) or the input
+          domain is empty/whitespace.
+
+    Notes
+    -----
+    DNS timeouts are treated as a transient failure: a warning is logged and
+    an empty list is returned so callers can decide how to classify the
+    condition (e.g. as ``mx_missing_or_invalid``).
+    """
+
+    stripped = domain.strip().lower()
+    if not stripped:
+        return None
+
+    try:
+        answers = dns.resolver.resolve(stripped, "MX")
+    except dns.resolver.NXDOMAIN:
+        return None
+    except (dns.resolver.NoAnswer, dns.resolver.NoNameservers):
+        return []
+    except dns.exception.Timeout:
+        logger.warning("DNS lookup for MX records timed out for domain %s", stripped)
+        return []
+
+    hosts: list[str] = []
+    for rdata in answers:
+        # dnspython MX records expose an ``exchange`` attribute which is a
+        # DNS name; convert to string and strip the trailing dot.
+        host = str(rdata.exchange).rstrip(".")
+        hosts.append(host)
+    return hosts
+
+
+__all__ = ["EmailStatus", "parse_email", "normalize_email", "lookup_mx"]
